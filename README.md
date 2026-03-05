@@ -1,36 +1,77 @@
-This is a [Next.js](https://nextjs.org) project bootstrapped with [`create-next-app`](https://nextjs.org/docs/app/api-reference/cli/create-next-app).
+Brand & Category Manager is a multi-tenant SaaS starter with Supabase + Hono.
 
-## Getting Started
+## Project Structure
 
-First, run the development server:
-
-```bash
-npm run dev
-# or
-yarn dev
-# or
-pnpm dev
-# or
-bun dev
+```
+root/
+  frontend/
+  backend/
+  migrations/
 ```
 
-Open [http://localhost:3000](http://localhost:3000) with your browser to see the result.
+## Supabase Migration Workflow (No Docker)
 
-You can start editing the page by modifying `app/page.tsx`. The page auto-updates as you edit the file.
+We run SQL directly in the Supabase **SQL Editor**, but we keep every migration
+in `migrations/` inside the repo. This is the source of truth.
 
-This project uses [`next/font`](https://nextjs.org/docs/app/building-your-application/optimizing/fonts) to automatically optimize and load [Geist](https://vercel.com/font), a new font family for Vercel.
+Workflow:
 
-## Learn More
+1) Create or edit the next migration file in `migrations/`.
+2) Copy the SQL into Supabase SQL Editor.
+3) Execute it in production.
+4) Commit the migration file to repo so history is preserved locally.
 
-To learn more about Next.js, take a look at the following resources:
+Do not create tables manually in the dashboard UI. Only use SQL editor + tracked
+migration files.
 
-- [Next.js Documentation](https://nextjs.org/docs) - learn about Next.js features and API.
-- [Learn Next.js](https://nextjs.org/learn) - an interactive Next.js tutorial.
+## Frontend (Next.js)
 
-You can check out [the Next.js GitHub repository](https://github.com/vercel/next.js) - your feedback and contributions are welcome!
+```bash
+cd frontend
+cp .env.example .env.local
+npm install
+npm run dev
+```
 
-## Deploy on Vercel
+Env vars (`frontend/.env.local`):
 
-The easiest way to deploy your Next.js app is to use the [Vercel Platform](https://vercel.com/new?utm_medium=default-template&filter=next.js&utm_source=create-next-app&utm_campaign=create-next-app-readme) from the creators of Next.js.
+```bash
+NEXT_PUBLIC_SUPABASE_URL=your-project-url
+NEXT_PUBLIC_SUPABASE_ANON_KEY=your-anon-key
+NEXT_PUBLIC_API_URL=http://localhost:4000
+```
 
-Check out our [Next.js deployment documentation](https://nextjs.org/docs/app/building-your-application/deploying) for more details.
+Auth routes live under `/login`, `/signup`, with protected routes behind middleware.
+
+## Backend (Hono)
+
+```bash
+cd backend
+cp .env.example .env
+npm install
+npm run dev
+```
+
+Env vars (`backend/.env`):
+
+```bash
+SUPABASE_URL=your-project-url
+SUPABASE_ANON_KEY=your-anon-key
+SUPABASE_SERVICE_ROLE_KEY=your-service-role-key
+REDIS_HOST=localhost
+REDIS_PORT=6379
+FRONTEND_ORIGIN=http://localhost:3000
+```
+
+API routes:
+
+- `GET /health`
+- `GET/POST/PUT/DELETE /brands`
+- `GET/POST/PUT/DELETE /categories`
+
+Worker (mocked jobs):
+
+```bash
+cd backend
+npm run worker
+```
