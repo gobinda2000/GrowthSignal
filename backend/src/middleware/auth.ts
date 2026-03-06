@@ -24,3 +24,16 @@ export const requireAuth = async (c: Context<AppEnv>, next: Next) => {
   c.set("user", data.user);
   return next();
 };
+
+/** Require X-Admin-Key header to match ADMIN_API_KEY env. Use for GET /brands/all and GET /categories/all. */
+export const requireAdmin = async (c: Context, next: Next) => {
+  const adminKey = process.env.ADMIN_API_KEY;
+  if (!adminKey) {
+    return c.json({ error: "Admin access not configured." }, 503);
+  }
+  const headerKey = c.req.header("x-admin-key") ?? "";
+  if (headerKey !== adminKey) {
+    return c.json({ error: "Invalid or missing admin key." }, 401);
+  }
+  return next();
+};

@@ -1,7 +1,7 @@
 import { Hono, type Context } from "hono";
 import { adminClient } from "../lib/supabase";
 import { queue } from "../lib/queue";
-import { requireAuth, type AppEnv } from "../middleware/auth";
+import { requireAuth, requireAdmin, type AppEnv } from "../middleware/auth";
 
 export const categoriesRoutes = new Hono<AppEnv>();
 
@@ -13,6 +13,34 @@ const getNamePayload = async (c: Context<AppEnv>) => {
   }
   return { name };
 };
+
+/** Get all categories (no session filter). Requires X-Admin-Key header. */
+categoriesRoutes.get("/all", requireAdmin, async (c) => {
+  const { data, error } = await adminClient
+    .from("categories")
+    .select("*")
+    .order("created_at", { ascending: false });
+
+  if (error) {
+    return c.json({ error: error.message }, 400);
+  }
+  return c.json({ data });
+});
+
+/** Get categories by user_id. No Bearer token; requires X-Admin-Key header. */
+categoriesRoutes.get("/by-user/:userId", requireAdmin, async (c) => {
+  const userId = c.req.param("userId");
+  const { data, error } = await adminClient
+    .from("categories")
+    .select("*")
+    .eq("user_id", userId)
+    .order("created_at", { ascending: false });
+
+  if (error) {
+    return c.json({ error: error.message }, 400);
+  }
+  return c.json({ data });
+});
 
 categoriesRoutes.get("/", requireAuth, async (c) => {
   const user = c.get("user");
